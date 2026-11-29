@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Courses</title><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>.course{margin-bottom:16px}.course h2{font-size:1.15rem;margin:0 0 8px}.course a{display:block;padding:10px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}.course a:hover{color:var(--accent)}</style></head>
+<body><main>
+<div class="row"><strong id="who"></strong><button class="ghost" id="out">Logout</button></div>
+<h1>Amar course gulo</h1>
+<div id="list"><p class="muted">Loading...</p></div>
+</main>
+<script src="app.js"></script>
+<script>
+(async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { location.href = "login.html"; return; }
+  document.getElementById("who").textContent = session.user.email;
+  document.getElementById("out").onclick = async () => { await db.auth.signOut(); location.href = "login.html"; };
+
+  const { data, error } = await db.from("courses")
+    .select("id,title,position,videos(id,title,position)")
+    .order("position");
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  if (error) { list.textContent = "Course load hoy nai: " + error.message; return; }
+  if (!data.length) { list.innerHTML = '<p class="muted">Ekhono kono course e apnar access nei. Payment korle admin access dibe.</p>'; return; }
+
+  data.forEach(c => {
+    const box = document.createElement("div"); box.className = "card course";
+    const h = document.createElement("h2"); h.textContent = c.title; box.appendChild(h);
+    c.videos.sort((a, b) => a.position - b.position).forEach(v => {
+      const a = document.createElement("a");
+      a.href = "watch.html?v=" + encodeURIComponent(v.id);
+      a.textContent = v.title; box.appendChild(a);
+    });
+    list.appendChild(box);
+  });
+})();
+</script></body></html>
